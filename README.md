@@ -12,17 +12,52 @@ CLI tool untuk mengelola database [opencode](https://opencode.ai) secara langsun
 
 ## Instalasi
 
+### cargo install (recommended)
+
 ```bash
-# Clone
-git clone https://github.com/username/opencode-cli.git
+cargo install --git https://github.com/Gopartner/opencode-cli.git
+```
+
+Atau jika sudah publish ke crates.io:
+
+```bash
+cargo install opencode-cli
+```
+
+Binary akan terinstall ke `~/.cargo/bin/ocli` dan bisa langsung dipanggil.
+
+### Download binary (pre-built)
+
+Download binary yang sudah di-build untuk platform kamu dari [GitHub Releases](https://github.com/Gopartner/opencode-cli/releases):
+
+| Platform | File |
+|----------|------|
+| Windows x64 | `ocli-windows-x64.exe` |
+| Linux x64 | `ocli-linux-x64` |
+| Linux ARM64 | `ocli-linux-arm64` |
+| macOS Intel | `ocli-macos-x64` |
+| macOS Apple Silicon | `ocli-macos-arm64` |
+
+**Windows:**
+```powershell
+# Download lalu pindah ke folder yang ada di PATH
+Move-Item ocli-windows-x64.exe C:\Users\$env:USERNAME\.cargo\bin\ocli.exe
+```
+
+**Linux / macOS:**
+```bash
+chmod +x ocli-linux-x64
+mv ocli-linux-x64 ~/.cargo/bin/ocli
+```
+
+### Build dari source
+
+```bash
+git clone https://github.com/Gopartner/opencode-cli.git
 cd opencode-cli
-
-# Build release
 cargo build --release
-
-# Install (copy binary ke PATH)
-cp target/release/opencode-cli.exe ~/.cargo/bin/ocli.exe   # Windows
-# cp target/release/opencode-cli /usr/local/bin/ocli       # Linux/macOS
+cp target/release/opencode-cli ~/.cargo/bin/ocli   # Linux/macOS
+# cp target/release/opencode-cli.exe ~/.cargo/bin/ocli.exe  # Windows
 ```
 
 ## Penggunaan
@@ -106,6 +141,7 @@ ocli project delete <id>
 ```
 ocli info                              # info database (tabel + jumlah record)
 ocli info session                      # info + schema tabel session
+ocli size                              # ukuran database & per-table breakdown
 ocli query "SELECT * FROM session"     # jalankan SQL bebas
 ```
 
@@ -150,6 +186,8 @@ Tabel utama:
 - **colored** 2 (terminal colors)
 - **chrono** 0.4 (timestamp formatting)
 - **serde_json** (JSON parsing)
+- **anyhow** (error handling)
+- **dirs** (home directory detection)
 
 ## License
 
