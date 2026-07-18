@@ -67,6 +67,8 @@ enum Commands {
         /// Show schema for specific table
         table: Option<String>,
     },
+    /// Show database size breakdown
+    Size,
     /// Run raw SQL query
     Query {
         /// SQL query to execute
@@ -87,10 +89,98 @@ fn main() -> Result<()> {
         Commands::Permission { command } => commands::permission::run(&conn, command)?,
         Commands::Project { command } => commands::project::run(&conn, command)?,
         Commands::Info { table } => show_info(&conn, table)?,
+        Commands::Size => show_size(&conn)?,
         Commands::Query { sql } => run_query(&conn, &sql)?,
     }
 
     Ok(())
+}
+
+fn show_size(conn: &rusqlite::Connection) -> Result<()> {
+    use crate::models::{print_header, print_kv, print_footer};
+    use std::fs;
+
+    let path = db::get_db_path()?;
+
+    // Database file sizes
+    let db_size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    let wal_path = path.with_file_name(format!("{}.wal", path.file_stem().unwrap().to_string_lossy()));
+    let shm_path = path.with_file_name(format!("{}.shm", path.file_stem().unwrap().to_string_lossy()));
+    let wal_size = fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    let shm_size = fs::metadata(&shm_path).map(|m| m.len()).unwrap_or(0);
+    let total = db_size + wal_size + shm_size;
+
+    print_header("DATABASE SIZE");
+    print_kv("Database", &format_bytes(db_size));
+    print_kv("WAL", &format_bytes(wal_size));
+    print_kv("SHM", &format_bytes(shm_size));
+    println!();
+    print_kv("Total", &format_bytes(total));
+
+    // Per-table row count + estimated size
+    let tables = db::list_tables(conn)?;
+    println!();
+    println!("  {}", "Per Table:".bold());
+
+    let mut table_sizes: Vec<(String, i64, u64)> = Vec::new();
+
+    for t in &tables {
+        let count: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM \"{}\"", t), [], |r| r.get(0))?;
+
+        // Estimate: page_count * page_size for this table
+        let estimated: u64 = conn.query_row(
+            &format!("SELECT COALESCE(SUM(pgsize), 0) FROM dbstat WHERE name = \"{}\"", t),
+            [],
+            |r| r.get(0),
+        ).unwrap_or(0);
+
+        table_sizes.push((t.clone(), count, estimated));
+    }
+
+    // Sort by estimated size descending
+    table_sizes.sort_by(|a, b| b.2.cmp(&a.2));
+
+    let max_name = table_sizes.iter().map(|(n, _, _)| n.len()).max().unwrap_or(20);
+
+    for (name, count, est_size) in &table_sizes {
+        let size_str = if *est_size > 0 {
+            format_bytes(*est_size)
+        } else if *count > 0 {
+            "~".to_string()
+        } else {
+            "-".to_string()
+        };
+        let count_str = if *count == 0 { "-".dimmed().to_string() } else { count.to_string() };
+        println!(
+            "    {:<width$}  {:>10}  {:>10}",
+            name.bold(),
+            format!("{} rows", count_str),
+            size_str,
+            width = max_name
+        );
+    }
+
+    print_footer();
+    Ok(())
+}
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes == 0 {
+        return "0 B".to_string();
+    }
+    const KB: u64 = 1024;
+    const MB: u64 = 1024 * KB;
+    const GB: u64 = 1024 * MB;
+
+    if bytes >= GB {
+        format!("{:.2} GB", bytes as f64 / GB as f64)
+    } else if bytes >= MB {
+        format!("{:.2} MB", bytes as f64 / MB as f64)
+    } else if bytes >= KB {
+        format!("{:.1} KB", bytes as f64 / KB as f64)
+    } else {
+        format!("{} B", bytes)
+    }
 }
 
 fn show_info(conn: &rusqlite::Connection, table: Option<String>) -> Result<()> {
