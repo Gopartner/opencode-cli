@@ -12,7 +12,17 @@ CLI tool untuk mengelola database [opencode](https://opencode.ai) secara langsun
 
 ## Instalasi
 
-### cargo install (recommended)
+### Windows Installer (recommended)
+
+Download `opencode-cli-setup.exe` dari [GitHub Releases](https://github.com/Gopartner/opencode-cli/releases).
+
+Jalankan installer, klik **Next** sampai selesai. Binary otomatis terinstall ke `C:\Program Files\opencode-cli\` dan PATH sudah diatur otomatis.
+
+```
+ocli session list
+```
+
+### cargo install
 
 ```bash
 cargo install --git https://github.com/Gopartner/opencode-cli.git
@@ -37,12 +47,6 @@ Download binary yang sudah di-build untuk platform kamu dari [GitHub Releases](h
 | Linux ARM64 | `ocli-linux-arm64` |
 | macOS Intel | `ocli-macos-x64` |
 | macOS Apple Silicon | `ocli-macos-arm64` |
-
-**Windows:**
-```powershell
-# Download lalu pindah ke folder yang ada di PATH
-Move-Item ocli-windows-x64.exe C:\Users\$env:USERNAME\.cargo\bin\ocli.exe
-```
 
 **Linux / macOS:**
 ```bash

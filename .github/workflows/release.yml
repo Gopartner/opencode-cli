@@ -60,11 +60,28 @@ jobs:
         run: |
           cp target/${{ matrix.target }}/release/${{ matrix.artifact }} ${{ matrix.rename }}
 
+      - name: Build Windows installer
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        run: |
+          choco install innosetup -y
+          $env:PATH = "C:\Program Files (x86)\Inno Setup 6;$env:PATH"
+          mkdir -Force target\release
+          Copy-Item target\x86_64-pc-windows-msvc\release\ocli.exe target\release\ocli.exe
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.rename }}
           path: ${{ matrix.rename }}
+
+      - name: Upload installer
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-cli-setup.exe
+          path: dist/opencode-cli-setup.exe
 
   release:
     name: Create Release
